@@ -1,0 +1,11 @@
+.data/
+.env*
+node_modules/
+.next/
+reference/adilet/*.json
+next-env.d.ts
+.DS_Store
+*.tsbuildinfo
+.claude/
+AGENTS.md
+CLAUDE.md
