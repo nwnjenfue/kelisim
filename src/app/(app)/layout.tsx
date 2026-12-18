@@ -24,7 +24,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           <span className="grid h-9 w-9 place-items-center rounded-2xl bg-[var(--brand)] text-lg font-black text-white" aria-hidden>К</span>
           <span className="text-lg font-bold" translate="no">Келісім</span>
         </div>
-        <Nav />
+        <Nav supportOnly={ctx.role === 'SUPPORT'} />
       </aside>
 
       <div className="min-w-0 flex-1">

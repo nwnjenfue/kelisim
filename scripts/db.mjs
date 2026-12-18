@@ -2,7 +2,7 @@
 // Системный PostgreSQL не затрагивается.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -81,6 +81,15 @@ function applySchema(name) {
 const calendar = () =>
   run(process.execPath, ['--env-file=.env.local', '--import', 'tsx', 'scripts/calendar.ts'], { cwd: root });
 
+// Миграции нужны только базам, созданным раньше; все они безопасны при повторном запуске.
+function migrate() {
+  const { env, args } = target();
+  const dir = join(root, 'scripts', 'migrations');
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
+    run('psql', [...args, '-1', '-f', join(dir, file)], { env: { ...env, PGOPTIONS: '-c client_min_messages=warning' } });
+  }
+}
+
 const command = process.argv[2];
 if (command === 'setup') {
   init(); start(); ensureDatabase('goszakup'); ensureDatabase('goszakup_test'); applySchema('goszakup'); calendar();
@@ -96,7 +105,10 @@ if (command === 'setup') {
   calendar();
   rmSync(join(root, '.data', 'uploads'), { recursive: true, force: true });
   console.log('База очищена.');
+} else if (command === 'migrate') {
+  migrate();
+  console.log('Миграции применены.');
 } else {
-  console.error('Команды: setup | start | stop | reset');
+  console.error('Команды: setup | start | stop | reset | migrate');
   process.exit(1);
 }

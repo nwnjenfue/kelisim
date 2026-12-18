@@ -67,3 +67,35 @@ export function moneyInWords(tiyn: bigint): string {
   const words = numberToWords(t);
   return `${words} тенге ${k} тиын`;
 }
+
+const KZ_ONES = ['', 'бір', 'екі', 'үш', 'төрт', 'бес', 'алты', 'жеті', 'сегіз', 'тоғыз'];
+const KZ_TENS = ['', 'он', 'жиырма', 'отыз', 'қырық', 'елу', 'алпыс', 'жетпіс', 'сексен', 'тоқсан'];
+const KZ_SCALES = ['', 'мың', 'миллион', 'миллиард', 'триллион'];
+
+export function numberToWordsKz(value: bigint): string {
+  if (value < 0n) throw new AppError('Отрицательные суммы не поддерживаются');
+  if (value === 0n) return 'нөл';
+  const parts: string[] = [];
+  let rest = value;
+  for (let i = 0; rest > 0n; i++, rest /= 1000n) {
+    if (i >= KZ_SCALES.length) throw new AppError('Слишком большая сумма');
+    const g = Number(rest % 1000n);
+    if (!g) continue;
+    const hundreds = Math.floor(g / 100);
+    const words = [
+      // «жүз», а не «бір жүз»; перед разрядом «бір» сохраняется: «бір миллион».
+      ...(hundreds ? [hundreds > 1 ? KZ_ONES[hundreds] : '', 'жүз'] : []),
+      KZ_TENS[Math.floor((g % 100) / 10)],
+      KZ_ONES[g % 10],
+      KZ_SCALES[i],
+    ];
+    parts.unshift(words.filter(Boolean).join(' '));
+  }
+  return parts.join(' ');
+}
+
+/** «жүз миллион теңге 00 тиын» */
+export function moneyInWordsKz(tiyn: bigint): string {
+  const k = (tiyn % 100n).toString().padStart(2, '0');
+  return `${numberToWordsKz(tiyn / 100n)} теңге ${k} тиын`;
+}

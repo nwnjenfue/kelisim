@@ -66,6 +66,7 @@ export default async function PrintPage({ params }: { params: Promise<{ type: st
       `}</style>
       <div className="no-print flex justify-center gap-2 pt-4">
         <PrintButton />
+        <a className="btn btn-ghost" href={`/api/documents/${type}/${id}?format=pdf`}>Скачать PDF</a>
         <a className="btn btn-ghost" href={`/api/documents/${type}/${id}`}>Скачать Word</a>
       </div>
       <article className="sheet">

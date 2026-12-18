@@ -59,6 +59,7 @@ export default async function ContractPage({ params, searchParams }: { params: P
     <>
       <PageHead title={`Договор № ${contract.number}`} subtitle={`${contract.subject} · ${CONTRACT_KINDS[contract.kind]} · вы — ${SIDE_LABEL[side].toLowerCase()}`}>
         <Status value={contract.status} labels={CONTRACT_STATUS} />
+        <a className="btn btn-ghost" href={`/api/documents/contract/${id}?format=pdf`}>Скачать PDF (қаз + рус)</a>
         <a className="btn btn-ghost" href={`/api/documents/contract/${id}`}>Скачать Word</a>
         <a className="btn btn-ghost" href={`/print/contract/${id}`} target="_blank" rel="noreferrer">Печать / PDF</a>
       </PageHead>

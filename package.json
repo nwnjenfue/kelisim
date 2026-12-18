@@ -16,6 +16,8 @@
     "db:start": "node scripts/db.mjs start",
     "db:stop": "node scripts/db.mjs stop",
     "db:reset": "node scripts/db.mjs reset",
+    "db:migrate": "node scripts/db.mjs migrate",
+    "support:create": "node --env-file=.env.local --import tsx scripts/create-support.ts",
     "db:seed": "node --env-file=.env.local --import tsx scripts/seed.ts",
     "templates": "node scripts/extract-templates.mjs"
   },
@@ -24,6 +26,7 @@
     "lucide-react": "^1.89.0",
     "ncalayer-js-client": "^1.6.1",
     "next": "16.5.1",
+    "pdfmake": "^0.3.16",
     "postgres": "^4.2.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"

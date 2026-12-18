@@ -1,6 +1,6 @@
 'use client';
 
-import { Building2, CalendarClock, ClipboardCheck, FileSignature, HardHat, LayoutDashboard, Package, Settings, Wallet } from 'lucide-react';
+import { Building2, CalendarClock, ClipboardCheck, FileSignature, HardHat, LayoutDashboard, LifeBuoy, MessageCircle, Package, Settings, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
@@ -12,12 +12,14 @@ const LINKS = [
   { href: '/acts', label: 'Акты (АВР)', icon: ClipboardCheck },
   { href: '/finance', label: 'Финансы', icon: Wallet },
   { href: '/calendar', label: 'Сроки', icon: CalendarClock },
+  { href: '/messages', label: 'Сообщения', icon: MessageCircle },
+  { href: '/support', label: 'Техподдержка', icon: LifeBuoy },
   { href: '/customers', label: 'Заказчики', icon: Building2 },
   { href: '/executors', label: 'Исполнители', icon: HardHat },
   { href: '/settings', label: 'Организация', icon: Settings },
 ];
 
-export function Nav() {
+export function Nav({ supportOnly = false }: { supportOnly?: boolean }) {
   const path = usePathname();
   const ref = useRef<HTMLElement>(null);
 
@@ -30,7 +32,7 @@ export function Nav() {
 
   return (
     <nav ref={ref} aria-label="Основное меню" className="no-scrollbar flex gap-1 overflow-x-auto overscroll-x-contain sm:flex-wrap sm:overflow-visible lg:flex-col lg:flex-nowrap">
-      {LINKS.map(({ href, label, icon: Icon }) => {
+      {LINKS.filter(({ href }) => !supportOnly || href === '/support').map(({ href, label, icon: Icon }) => {
         const active = href === '/' ? path === '/' : path.startsWith(href);
         return (
           <Link

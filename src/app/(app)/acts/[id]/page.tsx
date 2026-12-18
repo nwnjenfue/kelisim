@@ -65,6 +65,7 @@ export default async function ActPage({ params }: { params: Promise<{ id: string
         subtitle={<><Link className="link" href={`/contracts/${contract.id}?tab=acts`}>Договор № {contract.number}</Link> · {ACT_FORMS[contract.kind]}</>}
       >
         <Status value={act.status} labels={ACT_STATUS} />
+        <a className="btn btn-ghost" href={`/api/documents/act/${id}?format=pdf`}>Скачать PDF</a>
         <a className="btn btn-ghost" href={`/api/documents/act/${id}`}>Скачать Word</a>
         <a className="btn btn-ghost" href={`/print/act/${id}`} target="_blank" rel="noreferrer">Печать / PDF</a>
       </PageHead>

@@ -7,6 +7,9 @@ import { createSql, type Sql } from '../src/lib/db/client';
 import { parseMoney, parseQty, sum } from '../src/lib/domain/money';
 import { toDocx } from '../src/lib/documents/docx';
 import { fillTemplate } from '../src/lib/documents/contract';
+import { fillTemplateKz } from '../src/lib/documents/contract-kz';
+import { toPdf } from '../src/lib/documents/pdf';
+import { moneyInWordsKz } from '../src/lib/domain/words';
 import { buildDocument, contractData } from '../src/lib/documents/load';
 import { assertSigner, readVerification } from '../src/lib/eds/verify';
 import { createAct, extendReview, listActs, rejectAct, setInvoice, setPenalty, suggestedPenalty, loadAct } from '../src/lib/services/acts';
@@ -484,5 +487,30 @@ describe('защита подписи', () => {
     expect(() => assertSigner(employee, legal)).toThrow(/первый руководитель/);
     expect(() => assertSigner(employee, { ...legal, needsAuthority: false })).not.toThrow(); // эксперт надзора
     expect(() => assertSigner(cert, { ...legal, partyKind: 'INDIVIDUAL', partyBin: legal.iin })).toThrow(/личным ключом/);
+  });
+});
+
+describe('договор на двух языках и PDF', () => {
+  it('сначала казахский текст, потом русский, без незаполненных мест', async () => {
+    const [{ id }] = await sql<{ id: number }[]>`SELECT id FROM contracts ORDER BY id LIMIT 1`;
+    const data = await contractData(customer.director, id);
+    const kz = fillTemplateKz(data);
+    expect(kz.unfilled).toEqual([]);
+    expect(kz.lines.join('\n')).not.toMatch(/[<>]|_{3,}|\(\)/);
+
+    const doc = await buildDocument(customer.director, 'contract', id);
+    const text = doc.blocks.map((b) => (b.type === 'p' || b.type === 'h' ? b.text : '')).join('\n');
+    expect(text.indexOf(kz.title)).toBeGreaterThanOrEqual(0);
+    expect(text.indexOf(kz.title)).toBeLessThan(text.indexOf(fillTemplate(data).title));
+
+    const pdf = await toPdf(doc);
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(pdf.length).toBeGreaterThan(20_000);
+  });
+
+  it('сумма прописью по-казахски', () => {
+    expect(moneyInWordsKz(parseMoney('44000000'))).toBe('қырық төрт миллион теңге 00 тиын');
+    expect(moneyInWordsKz(parseMoney('1000000'))).toBe('бір миллион теңге 00 тиын');
+    expect(moneyInWordsKz(parseMoney('100200,05'))).toBe('жүз мың екі жүз теңге 05 тиын');
   });
 });

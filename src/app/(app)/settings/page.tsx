@@ -3,7 +3,7 @@ import { addDocumentTypeAction, disableDocumentTypeAction, saveMemberAction, upd
 import { ActionForm } from '@/components/action-form';
 import { DocumentsPanel } from '@/components/documents-panel';
 import { Badge, Field, PageHead, Section, Table } from '@/components/ui';
-import { can, ROLES } from '@/lib/domain/roles';
+import { can, MEMBER_ROLES, ROLES } from '@/lib/domain/roles';
 import { CONTRACT_KINDS } from '@/lib/domain/rules';
 import { listOwnTypes, SCOPE_LABEL } from '@/lib/services/documents';
 import { listMembers } from '@/lib/services/parties';
@@ -56,7 +56,7 @@ export default async function SettingsPage() {
             <ActionForm action={saveMemberAction} submit="Выдать или изменить доступ" tone="soft" className="grid gap-3 sm:grid-cols-3" reset>
               <Field label="ИИН"><input autoComplete="off" spellCheck={false} name="iin" className="input" inputMode="numeric" maxLength={12} required /></Field>
               <Field label="ФИО"><input name="fullName" className="input" required /></Field>
-              <Field label="Роль"><select name="role" className="input" defaultValue="MANAGER">{Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+              <Field label="Роль"><select name="role" className="input" defaultValue="MANAGER">{MEMBER_ROLES.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
               <label className="check sm:col-span-3"><input type="checkbox" name="active" defaultChecked /> Доступ открыт</label>
             </ActionForm>
           )}

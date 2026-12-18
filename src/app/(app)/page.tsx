@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { TaskList } from '@/components/task-list';
 import { PageHead, Section } from '@/components/ui';
 import { sum, tenge } from '@/lib/domain/money';
@@ -12,6 +13,7 @@ export const metadata: Metadata = { title: 'Обзор' };
 
 export default async function Dashboard() {
   const ctx = await requireCtx();
+  if (ctx.role === 'SUPPORT') redirect('/support');
   const [tasks, contracts, payments] = await Promise.all([listTasks(ctx), listContracts(ctx), listPayments(ctx)]);
   const active = contracts.filter((c) => c.status === 'ACTIVE');
   const toReceive = sum(payments.filter((p) => p.incoming).map((p) => p.left));

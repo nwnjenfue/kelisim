@@ -1,6 +1,6 @@
 import type { Sql } from '../db/client';
 import { isValidBik, isValidBinIin, isValidIik } from '../domain/ids';
-import { ROLES, type Role } from '../domain/roles';
+import { MEMBER_ROLES, ROLES, type Role } from '../domain/roles';
 import { audit, fail, require_, tx, type Ctx, type Tx } from './context';
 
 export interface Party {
@@ -111,7 +111,8 @@ export async function listMembers(ctx: Ctx) {
 export async function saveMember(ctx: Ctx, m: { iin: string; fullName: string; role: Role; active: boolean }) {
   require_(ctx, 'org.manage');
   if (!isValidBinIin(m.iin)) fail('Неверный ИИН сотрудника.');
-  if (!(m.role in ROLES)) fail('Неизвестная роль.');
+  if (!MEMBER_ROLES.some(([key]) => key === m.role)) fail('Неизвестная роль.');
+  if (ctx.role === 'SUPPORT') fail('Для этого действия у вашей роли нет прав.');
   if (m.fullName.trim().length < 3) fail('Укажите ФИО.');
   if (m.iin === ctx.iin && (m.role !== 'DIRECTOR' || !m.active)) fail('Нельзя отключить себя или снять с себя роль руководителя.');
   await tx(ctx, async (t) => {

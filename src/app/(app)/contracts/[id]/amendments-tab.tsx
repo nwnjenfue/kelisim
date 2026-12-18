@@ -45,6 +45,7 @@ export async function AmendmentsTab({ ctx, contract: c, side }: TabProps) {
                   {a.status !== 'CANCELLED' && <Signatures rows={signatures[i]} expected={['CUSTOMER', 'EXECUTOR']} />}
                   <div className="flex flex-wrap items-start gap-2">
                     {myTurn && can(ctx.role, 'contract.sign') && <SignButton entity="amendment" id={a.id} label="Подписать" testAllowed={testSigningAllowed()} />}
+                    <a className="btn btn-ghost" href={`/api/documents/amendment/${a.id}?format=pdf`}>Скачать PDF</a>
                     <a className="btn btn-ghost" href={`/api/documents/amendment/${a.id}`}>Скачать Word</a>
                     {side === 'CUSTOMER' && a.status.startsWith('AWAITING') && can(ctx.role, 'contract.manage') && (
                       <ActionForm action={cancelAmendmentAction} hidden={{ amendmentId: a.id }} submit="Отменить" tone="danger" className="" confirm={`Отменить соглашение № ${a.number}?`} />

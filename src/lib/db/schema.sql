@@ -43,7 +43,7 @@ CREATE TABLE users (
 CREATE TABLE memberships (
   user_id   int NOT NULL REFERENCES users(id),
   party_id  int NOT NULL REFERENCES parties(id),
-  role      text NOT NULL CHECK (role IN ('DIRECTOR','MANAGER','FOREMAN','ACCOUNTANT','ACCEPTOR','SUPERVISOR')),
+  role      text NOT NULL CHECK (role IN ('DIRECTOR','MANAGER','FOREMAN','ACCOUNTANT','ACCEPTOR','SUPERVISOR','SUPPORT')),
   active    boolean NOT NULL DEFAULT true,
   PRIMARY KEY (user_id, party_id)
 );
@@ -356,6 +356,55 @@ CREATE INDEX ON acts (contract_id);
 CREATE INDEX ON payments (contract_id);
 CREATE INDEX ON attachments (scope, entity_id);
 CREATE INDEX ON audit_log (contract_id);
+
+-- Чаты заказчика с исполнителем и обращения в техническую поддержку.
+CREATE TABLE conversations (
+  id serial PRIMARY KEY, kind text NOT NULL CHECK (kind IN ('CONTRACT','SUPPORT')),
+  contract_id int REFERENCES contracts(id) ON DELETE CASCADE, subject text NOT NULL DEFAULT '',
+  created_by int NOT NULL REFERENCES users(id), created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK ((kind = 'CONTRACT' AND contract_id IS NOT NULL) OR (kind = 'SUPPORT' AND contract_id IS NULL)), UNIQUE (kind, contract_id)
+);
+CREATE TABLE conversation_participants (
+  conversation_id int NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  user_id int NOT NULL REFERENCES users(id), party_id int NOT NULL REFERENCES parties(id), PRIMARY KEY (conversation_id, user_id)
+);
+CREATE TABLE messages (
+  id serial PRIMARY KEY, conversation_id int NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  sender_id int NOT NULL REFERENCES users(id), sender_party_id int NOT NULL REFERENCES parties(id),
+  body text NOT NULL DEFAULT '', system boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now(), CHECK (length(body) <= 10000)
+);
+CREATE TABLE message_attachments (
+  id serial PRIMARY KEY, message_id int NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+  filename text NOT NULL, mime text NOT NULL, size int NOT NULL CHECK (size > 0), storage_key text NOT NULL UNIQUE, created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE message_media (
+  id serial PRIMARY KEY, message_id int NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+  provider text NOT NULL CHECK (provider IN ('GIPHY','OPENMOJI')), kind text NOT NULL CHECK (kind IN ('GIF','STICKER')),
+  url text NOT NULL, preview_url text NOT NULL, width int NOT NULL DEFAULT 0, height int NOT NULL DEFAULT 0,
+  alt text NOT NULL DEFAULT '', created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE conversation_pins (
+  conversation_id int NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  user_id int NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  pinned_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (conversation_id, user_id)
+);
+CREATE TABLE conversation_reads (
+  conversation_id int NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  user_id int NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  last_read_id int NOT NULL, PRIMARY KEY (conversation_id, user_id)
+);
+CREATE TABLE support_chat_access (
+  conversation_id int NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  support_conversation_id int NOT NULL UNIQUE REFERENCES conversations(id) ON DELETE CASCADE,
+  requested_by int NOT NULL REFERENCES users(id),
+  requested_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (conversation_id, support_conversation_id)
+);
+CREATE INDEX conversation_participants_party_id_idx ON conversation_participants (party_id);
+CREATE INDEX messages_conversation_id_created_at_idx ON messages (conversation_id, created_at);
+CREATE INDEX message_attachments_message_id_idx ON message_attachments (message_id);
+CREATE INDEX message_media_message_id_idx ON message_media (message_id);
+CREATE INDEX conversation_pins_user_id_pinned_at_idx ON conversation_pins (user_id, pinned_at);
 
 -- Журнал действий только дополняется.
 CREATE FUNCTION forbid_change() RETURNS trigger LANGUAGE plpgsql AS $$

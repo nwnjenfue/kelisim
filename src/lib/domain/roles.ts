@@ -7,8 +7,12 @@ export const ROLES = {
   ACCOUNTANT: 'Бухгалтер',
   ACCEPTOR: 'Ответственный за приёмку',
   SUPERVISOR: 'Технический / авторский надзор',
+  SUPPORT: 'Техническая поддержка',
 } as const;
 export type Role = keyof typeof ROLES;
+
+/** Роли, которые руководитель может выдать своим сотрудникам. Поддержку назначает только scripts/create-support.ts. */
+export const MEMBER_ROLES = Object.entries(ROLES).filter(([key]) => key !== 'SUPPORT');
 
 export type Permission =
   | 'org.manage'
@@ -39,6 +43,7 @@ const MATRIX: Record<Role, Permission[]> = {
   ACCOUNTANT: ['finance.manage', 'document.upload'],
   ACCEPTOR: ['act.review', 'document.upload'],
   SUPERVISOR: ['progress.review', 'document.upload'],
+  SUPPORT: [],
 };
 
 export const can = (role: Role, permission: Permission): boolean => MATRIX[role].includes(permission);

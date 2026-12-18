@@ -15,6 +15,8 @@ const csp = [
 /** @type {import('next').NextConfig} */
 const config = {
   poweredByHeader: false,
+  // pdfmake читает шрифты и модули с диска, поэтому не собирается в бандл.
+  serverExternalPackages: ['pdfmake'],
   devIndicators: false,
   experimental: { serverActions: { bodySizeLimit: '11mb' } },
   async headers() {

@@ -7,6 +7,7 @@ import { securityAmounts } from '../domain/calc';
 import type { Contract } from '../services/contracts';
 import type { Party } from '../services/parties';
 import type { SignatureRow } from '../services/signing';
+import { contractBlocksKz } from './contract-kz';
 import { stamp } from './stamp';
 import { p, type Block, type Doc } from './model';
 import SERVICES from './templates/SERVICES.json';
@@ -28,7 +29,15 @@ export interface ContractDocData {
 
 const BLANK = '__________';
 
-export function fillTemplate(d: ContractDocData): { title: string; appendix: string; lines: string[]; requisitesHeading: string; unfilled: string[] } {
+export interface FilledTemplate {
+  title: string;
+  appendix: string;
+  lines: string[];
+  requisitesHeading: string;
+  unfilled: string[];
+}
+
+export function fillTemplate(d: ContractDocData): FilledTemplate {
   const { contract: c, customer, executor } = d;
   const template = TEMPLATES[c.kind];
   const vat = vatIncluded(c.total, c.vatRate);
@@ -145,7 +154,17 @@ function requisites(party: Party, role: string, mark: string): string {
   return `${lines.join('\n')}\n\n${signer}`;
 }
 
+/** Договор на двух языках: сначала казахский текст целиком, затем русский. */
 export function contractDoc(d: ContractDocData): Doc {
+  const { contract: c } = d;
+  return {
+    title: `Шарт / Договор № ${c.number}`,
+    filename: `Договор_${c.number.replace(/[^\p{L}\d-]+/gu, '-')}.docx`,
+    blocks: [...contractBlocksKz(d), { type: 'break' }, ...contractBlocksRu(d)],
+  };
+}
+
+function contractBlocksRu(d: ContractDocData): Block[] {
   const { contract: c, customer, executor, items } = d;
   const filled = fillTemplate(d);
   const blocks: Block[] = [
@@ -192,5 +211,5 @@ export function contractDoc(d: ContractDocData): Doc {
     blocks.push(p(line, { align: 'justify' }));
   }
 
-  return { title: `Договор № ${c.number}`, filename: `Договор_${c.number.replace(/[^\p{L}\d-]+/gu, '-')}.docx`, blocks };
+  return blocks;
 }
